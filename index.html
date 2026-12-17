@@ -1,0 +1,963 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Рентген прибыли: показывает, сколько прибыли утекает из малого бизнеса каждый месяц, и даёт план на 14 дней.">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Рентген прибыли</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Раскладка: слева липкая панель с цифрами, справа показание -> водопад -> пять утечек -> план -> карточка для пересылки.
+   Цвет несёт смысл: голубой плёночный = деньги, которые у вас есть и действия; оранжевый = деньги, которые утекают. */
+:root{
+  --bg:#08121A; --panel:#0D1C27; --raised:#132736; --line:#1F3647; --line-2:#2D4C62;
+  --fg:#DCE8EF; --mute:#8CA6B7;
+  --film:#74D8EC; --film-soft:rgba(116,216,236,.13);
+  --leak:#FF7B54; --leak-soft:rgba(255,123,84,.14);
+  --ok:#5ED6A0; --warn:#F2C14E; --grid:rgba(116,216,236,.045);
+  --f-display:'Geologica',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#EBF1F4; --panel:#FFFFFF; --raised:#E4ECF1; --line:#CBD8E0; --line-2:#A9BDC9;
+    --fg:#0D2230; --mute:#4F6C7C;
+    --film:#0B7F96; --film-soft:rgba(11,127,150,.10);
+    --leak:#C23B19; --leak-soft:rgba(194,59,25,.09);
+    --ok:#0F7F58; --warn:#8F6400; --grid:rgba(11,127,150,.06);
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#EBF1F4; --panel:#FFFFFF; --raised:#E4ECF1; --line:#CBD8E0; --line-2:#A9BDC9;
+  --fg:#0D2230; --mute:#4F6C7C;
+  --film:#0B7F96; --film-soft:rgba(11,127,150,.10);
+  --leak:#C23B19; --leak-soft:rgba(194,59,25,.09);
+  --ok:#0F7F58; --warn:#8F6400; --grid:rgba(11,127,150,.06);
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:32px 32px;
+  color:var(--fg);
+  font-family:var(--f-display);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+}
+.wrap{max-width:1240px;margin-inline:auto;padding-block:8px 110px}
+h1,h2,h3,p{margin:0}
+h1{font-weight:600;font-size:clamp(28px,5.4vw,48px);line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h2{font-weight:600;font-size:18px;letter-spacing:-.01em}
+h3{font-weight:600;font-size:16px}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--film);outline-offset:2px}
+.mono{font-family:var(--f-mono)}
+.lab{font:500 11px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding-block:16px 4px}
+.brand{font:500 12px var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--film)}
+.note{font:400 12px var(--f-mono);color:var(--mute)}
+.hero{display:grid;gap:12px;max-width:780px;padding-block:20px 28px}
+.hero p{color:var(--mute);font-size:16px;max-width:62ch}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.results{display:grid;gap:20px;min-width:0}
+@media (min-width:1000px){
+  .grid{grid-template-columns:372px minmax(0,1fr);gap:28px;align-items:start}
+  .inputs{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+  .dock{display:none!important}
+  .wrap{padding-block-end:60px}
+}
+
+/* ввод */
+.inputs{padding:18px;display:grid;gap:22px}
+.sec{display:grid;gap:14px}
+.sec-h{font:500 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding-bottom:8px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 13px var(--f-display);padding:8px 12px;min-height:36px;border:1px solid var(--line-2);background:transparent;color:var(--fg);border-radius:4px;cursor:pointer}
+.chip:hover{border-color:var(--film)}
+.chip[aria-checked="true"]{background:var(--film);color:var(--bg);border-color:var(--film)}
+.fld{display:grid;gap:6px;min-width:0}
+.fld>label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:500;line-height:1.3}
+.fld output{font:500 14px var(--f-mono);color:var(--film);white-space:nowrap}
+.hint{font-size:12px;line-height:1.4;color:var(--mute)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.num,.txt{width:100%;min-width:0;background:var(--raised);border:1px solid var(--line);color:var(--fg);border-radius:4px;padding:10px 12px;font:500 16px var(--f-mono)}
+.txt{font-family:var(--f-display);font-weight:400}
+.num:hover,.txt:hover{border-color:var(--line-2)}
+.suf{position:relative}
+.suf .num{padding-right:30px}
+.suf i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:500 14px var(--f-mono);color:var(--mute);font-style:normal;pointer-events:none}
+input[type=range]{width:100%;margin:2px 0;accent-color:var(--film);height:26px;cursor:pointer}
+.adv summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--film);padding-block:4px}
+.adv[open] summary{margin-bottom:12px}
+.adv .pair{margin-top:12px}
+</style>
+<style>
+/* баннер от знакомого */
+.shared{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 16px;margin-bottom:8px;border-color:var(--film);background:var(--film-soft)}
+.shared p{font-size:15px;margin-top:2px}
+.shared .acts{display:flex;gap:8px;align-items:center}
+.x{background:none;border:0;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;padding:6px 8px;min-height:36px}
+@media (max-width:620px){.shared{grid-template-columns:minmax(0,1fr)}}
+
+/* показание */
+.readout{position:relative;overflow:hidden;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center}
+.readout::after{content:"";position:absolute;inset:0 auto 0 0;width:38%;background:linear-gradient(90deg,transparent,var(--film-soft),transparent);transform:translateX(-120%);animation:scan 1.9s .35s ease-out 1 forwards;pointer-events:none}
+@keyframes scan{to{transform:translateX(330%)}}
+.rd-l{display:grid;gap:8px;min-width:0}
+.rd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.big{font-weight:600;font-size:clamp(40px,8.4vw,72px);line-height:1;letter-spacing:-.035em;color:var(--leak);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.big small{font-size:.38em;letter-spacing:0;font-weight:500;color:var(--mute);margin-left:.2em}
+.rd-sub{color:var(--mute);font-size:14px;max-width:46ch}
+.rd-sub b{color:var(--fg);font-weight:500}
+.pill{display:inline-block;font:500 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.pill.ex{color:var(--warn)} .pill.bad{color:var(--leak)} .pill.mid{color:var(--warn)} .pill.ok{color:var(--ok)}
+.ring{position:relative;width:112px;height:112px;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .tr{fill:none;stroke:var(--line);stroke-width:7}
+.ring .fg{fill:none;stroke:var(--leak);stroke-width:7;stroke-linecap:butt;transition:stroke-dasharray .5s ease,stroke .3s}
+.ring.ok .fg{stroke:var(--ok)} .ring.mid .fg{stroke:var(--warn)} .ring.bad .fg{stroke:var(--leak)}
+.ring b{position:relative;font:600 32px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.ring small{display:block;font:500 10px var(--f-mono);letter-spacing:.1em;color:var(--mute);text-align:center;margin-top:2px}
+.rd-c{grid-column:1/-1;display:grid;gap:8px;padding-top:16px;margin-top:10px;border-top:1px solid var(--line)}
+.rd-c .fld>label{font-size:14px}
+.gain{font-size:15px}
+.gain b{color:var(--film);font-weight:600}
+@media (prefers-reduced-motion:reduce){.readout::after{display:none}.ring .fg{transition:none}}
+
+/* заголовок секции */
+.ph{padding:18px 18px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.ph .lab{text-align:right}
+
+/* водопад */
+.fall{padding:6px 18px 18px;display:grid;gap:10px}
+.fr{display:grid;grid-template-columns:150px minmax(0,1fr) 86px;gap:6px 12px;align-items:center}
+.fr .n{font-size:13px;line-height:1.25}
+.fr .v{font:500 13px var(--f-mono);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trk{position:relative;height:20px;background:var(--raised);border-radius:2px;overflow:hidden}
+.trk .b{position:absolute;top:0;bottom:0;border-radius:1px}
+.b.now{background:var(--film)} .b.step{background:var(--leak)} .b.pot{background:var(--film-soft);box-shadow:inset 0 0 0 1px var(--film)}
+.trk .mk{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ok)}
+.fr.pot .n,.fr.pot .v{font-weight:600}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font:400 12px var(--f-mono);color:var(--mute);padding-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+@media (max-width:620px){
+  .fr{grid-template-columns:minmax(0,1fr) auto}
+  .fr .v{order:2}
+  .fr .trk{grid-column:1/-1;order:3}
+}
+
+/* утечки */
+.lk{padding:18px;border-top:1px solid var(--line);display:grid;gap:10px}
+.lk-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.lk-h h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.amt{font:600 20px var(--f-display);color:var(--leak);font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt small{font:400 12px var(--f-mono);color:var(--mute);margin-left:4px}
+.lk.zero .amt{color:var(--ok)}
+.shbar{height:4px;background:var(--raised);border-radius:2px}
+.shbar i{display:block;height:100%;background:var(--leak);border-radius:2px}
+.diag{font-size:14px;max-width:70ch}
+.scale{position:relative;height:46px;margin:2px 34px 0}
+.scale::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line-2);transform:translateY(-50%)}
+.scale .m{position:absolute;top:0;bottom:0;width:0}
+.scale .m::before{content:"";position:absolute;left:-1px;top:calc(50% - 8px);height:16px;width:2px;background:currentColor}
+.scale .m span{position:absolute;left:0;transform:translateX(-50%);font:500 11px var(--f-mono);white-space:nowrap;letter-spacing:.03em}
+.scale .you{color:var(--leak)} .scale .you span{top:0}
+.scale .bn{color:var(--ok)} .scale .bn span{bottom:0}
+.how summary{cursor:pointer;font-size:13px;color:var(--film);padding-block:2px}
+.how p{font:400 12.5px/1.55 var(--f-mono);color:var(--mute);margin-top:8px;max-width:78ch}
+
+/* план */
+.stp{padding:18px;border-top:1px solid var(--line);display:grid;gap:14px}
+.stp-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.stp-h h3{font-size:17px}
+.stp-h .lab b{color:var(--film);font-weight:500}
+.gn{font:500 14px var(--f-mono);color:var(--film)}
+.tasks{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.task{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;cursor:pointer}
+.task input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--film);cursor:pointer}
+.task .d{display:block;font:500 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--film);margin-bottom:1px}
+.task .t{font-size:14.5px}
+.task input:checked~div .t{color:var(--mute);text-decoration:line-through}
+.script{background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:grid;gap:8px}
+.script .sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.script pre{margin:0;white-space:pre-wrap;word-break:break-word;font:400 14px/1.55 var(--f-display);user-select:all}
+.btn{font:500 13px var(--f-display);padding:8px 13px;min-height:36px;border-radius:4px;border:1px solid var(--film);background:transparent;color:var(--film);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--film-soft)}
+.btn.solid{background:var(--film);color:var(--bg)}
+.btn.solid:hover{filter:brightness(1.08)}
+.prog{display:flex;align-items:center;gap:12px;padding:0 18px 4px;font:400 12px var(--f-mono);color:var(--mute)}
+.prog .pb{flex:1;height:4px;background:var(--raised);border-radius:2px;overflow:hidden}
+.prog .pb i{display:block;height:100%;background:var(--film);width:0;transition:width .3s}
+.empty{padding:18px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+
+/* замер */
+.msr{padding:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.msr p{font-size:14px;max-width:60ch}
+.msr p b{color:var(--film);font-weight:500}
+
+/* карточка для пересылки */
+.sharebody{padding:6px 18px 18px;display:grid;gap:16px}
+.film{background:var(--bg);border:1px solid var(--line-2);border-radius:4px;padding:16px;display:grid;gap:14px}
+.film-h{display:flex;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.film-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.film .ring{width:92px;height:92px}
+.film .ring b{font-size:26px}
+.film ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;min-width:0}
+.film li{display:grid;gap:4px;font-size:13px}
+.film li div{display:flex;justify-content:space-between;gap:10px}
+.film li span:last-child{font:500 12px var(--f-mono);color:var(--leak)}
+.opt{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+.opt input{width:18px;height:18px;accent-color:var(--film)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.foot{font:400 12px/1.6 var(--f-mono);color:var(--mute);max-width:80ch;padding:4px 2px}
+
+/* нижняя панель на телефоне */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  background:var(--panel);border-top:1px solid var(--line-2);
+  padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.dock .dl{display:grid;gap:0;min-width:0}
+.dock .dv{font:600 22px/1.15 var(--f-display);color:var(--leak);font-variant-numeric:tabular-nums;white-space:nowrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);font-size:13px;padding:9px 14px;border-radius:4px;z-index:30;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (min-width:1000px){.toast{bottom:24px}}
+@media (max-width:420px){.ring{width:92px;height:92px}.ring b{font-size:26px}.readout{padding:18px}}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="top">
+    <span class="brand">Рентген прибыли</span>
+    <span class="note">Расчёт идёт в вашем браузере. Цифры никуда не отправляются.</span>
+  </div>
+
+  <div id="shared" class="shared panel" hidden>
+    <div>
+      <div class="lab">Вам прислали рентген</div>
+      <p id="sh-text"></p>
+    </div>
+    <div class="acts">
+      <button class="btn solid" id="sh-go" type="button">Проверить свой бизнес</button>
+      <button class="x" id="sh-x" type="button" aria-label="Закрыть">×</button>
+    </div>
+  </div>
+
+  <section class="hero">
+    <h1>Сколько прибыли утекает из вашего бизнеса каждый месяц</h1>
+    <p>Выберите нишу и поправьте десять цифр. Рентген покажет пять мест, где вы теряете деньги, посчитает их в тенге и составит план на 14 дней с готовыми сообщениями клиентам.</p>
+  </section>
+
+  <main class="grid">
+    <aside class="panel inputs" aria-label="Ваши цифры">
+      <div class="sec">
+        <div class="sec-h">Ваш бизнес</div>
+        <div class="chips" id="chips" role="radiogroup" aria-label="Ниша"></div>
+        <div class="fld">
+          <label for="in-biz">Название <span class="hint">нужно для текстов клиентам</span></label>
+          <input class="txt" id="in-biz" type="text" maxlength="40" autocomplete="off" placeholder="Например, Кофейня на Абая">
+        </div>
+        <p class="hint" id="ex-hint">Сейчас стоят цифры-образец для этой ниши. Впишите свои, и расчёт пересчитается.</p>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h">Масштаб</div>
+        <div class="pair">
+          <div class="fld"><label for="in-v">Чеков в месяц</label><input class="num" id="in-v" inputmode="numeric" autocomplete="off"></div>
+          <div class="fld"><label for="in-c">Средний чек</label><div class="suf"><input class="num" id="in-c" inputmode="numeric" autocomplete="off"><i>₸</i></div></div>
+        </div>
+        <div class="fld">
+          <label for="in-m">Маржа с продажи <output id="out-m"></output></label>
+          <input type="range" id="in-m" min="5" max="95" step="1">
+          <span class="hint">Что остаётся после себестоимости: продукты, материалы, закупка.</span>
+        </div>
+        <div class="pair">
+          <div class="fld"><label for="in-f">Постоянные расходы в месяц</label><div class="suf"><input class="num" id="in-f" inputmode="numeric" autocomplete="off"><i>₸</i></div><span class="hint">Аренда, зарплаты, налоги, реклама.</span></div>
+          <div class="fld"><label for="in-n">Новых клиентов в месяц</label><input class="num" id="in-n" inputmode="numeric" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h">Где можете терять</div>
+        <div class="fld">
+          <label for="in-u">Чеков с допродажей <output id="out-u"></output></label>
+          <input type="range" id="in-u" min="0" max="80" step="1">
+          <span class="hint" id="h-u">Доля покупок, где клиенту предложили что-то к основному.</span>
+        </div>
+        <div class="fld">
+          <label for="in-r">Вернулись за 90 дней <output id="out-r"></output></label>
+          <input type="range" id="in-r" min="0" max="100" step="1">
+          <span class="hint">Какая часть новых клиентов пришла повторно.</span>
+        </div>
+        <div class="fld">
+          <label for="in-l"><span id="l-lab">Теряется обращений</span> <output id="out-l"></output></label>
+          <input type="range" id="in-l" min="0" max="60" step="1">
+          <span class="hint" id="h-l"></span>
+        </div>
+        <div class="fld">
+          <label for="in-d">Отдаёте скидками <output id="out-d"></output></label>
+          <input type="range" id="in-d" min="0" max="40" step="1">
+          <span class="hint">Какая доля цены уходит в скидки, акции и «договорились».</span>
+        </div>
+        <div class="fld">
+          <label for="in-p">Цены не повышали <output id="out-p"></output></label>
+          <input type="range" id="in-p" min="0" max="36" step="1">
+          <span class="hint">Сколько месяцев назад вы последний раз меняли прайс.</span>
+        </div>
+      </div>
+
+      <details class="adv">
+        <summary>Допущения расчёта</summary>
+        <p class="hint">Ориентиры взяты как рабочие допущения для ниши, это не официальная статистика. Если знаете свои значения, поставьте их.</p>
+        <div class="pair">
+          <div class="fld"><label for="a-ub">Ориентир допродаж, %</label><input class="num" id="a-ub" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-rb">Ориентир возврата, %</label><input class="num" id="a-rb" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-lb">Допустимые потери, %</label><input class="num" id="a-lb" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-db">Допустимые скидки, %</label><input class="num" id="a-db" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-k">Рост чека от допродажи, %</label><input class="num" id="a-k" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-freq">Покупок за 3 мес. от вернувшегося</label><input class="num" id="a-freq" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-g">Рост расходов в год, %</label><input class="num" id="a-g" inputmode="decimal" autocomplete="off"></div>
+        </div>
+      </details>
+    </aside>
+
+    <div class="results" id="results">
+      <section class="panel readout" id="readout" aria-label="Итог">
+        <div class="rd-l">
+          <div class="rd-top"><span class="lab">Утекает каждый месяц</span><span class="pill ex" id="pill-ex">Образец</span></div>
+          <div class="big" id="rd-big">0</div>
+          <p class="rd-sub" id="rd-sub"></p>
+        </div>
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="44"/><circle class="fg" id="ring-fg" cx="50" cy="50" r="44" stroke-dasharray="0 276.5"/></svg>
+          <div><b id="ring-n">0</b><small>ИЗ 100</small></div>
+        </div>
+        <div class="rd-c">
+          <div class="fld">
+            <label for="in-cl">Сколько утечки закрою за квартал <output id="out-cl"></output></label>
+            <input type="range" id="in-cl" min="10" max="100" step="5">
+          </div>
+          <p class="gain" id="rd-gain"></p>
+          <span class="pill" id="pill-v" style="justify-self:start"></span>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-fall">
+        <div class="ph"><h2 id="h-fall">Куда уходят деньги</h2><span class="lab">прибыль в месяц</span></div>
+        <div class="fall" id="fall"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-leaks">
+        <div class="ph"><h2 id="h-leaks">Пять утечек по размеру</h2><span class="lab">в тенге в месяц</span></div>
+        <div id="leaks"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-plan" id="plan-sec">
+        <div class="ph"><h2 id="h-plan">План на 14 дней</h2><span class="lab">отмечайте сделанное</span></div>
+        <div class="prog"><span id="prog-t"></span><span class="pb"><i id="prog-b"></i></span></div>
+        <div id="plan"></div>
+        <div class="msr">
+          <p id="base-t"></p>
+          <button class="btn" id="base-b" type="button">Зафиксировать замер</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-share">
+        <div class="ph"><h2 id="h-share">Покажите знакомому предпринимателю</h2><span class="lab">карточка и ссылка</span></div>
+        <div class="sharebody">
+          <div class="film" id="film"></div>
+          <label class="opt"><input type="checkbox" id="sh-amt"> Показывать суммы в ссылке и тексте</label>
+          <div class="script">
+            <div class="sh"><span class="lab">Сообщение для WhatsApp или Telegram</span><button class="btn solid" type="button" id="sh-copy">Копировать</button></div>
+            <pre id="sh-msg"></pre>
+          </div>
+          <p class="hint">Ссылка открывает у друга вашу карточку без названия бизнеса и без точных цифр, а следом он считает свой бизнес.</p>
+        </div>
+      </section>
+
+      <p class="foot">Рентген даёт оценку, а не прогноз. Расчёт строится на ваших цифрах и допущениях, которые видны и меняются слева. Перед решениями о ценах и скидках проверьте результат на небольшой части клиентов.</p>
+    </div>
+  </main>
+</div>
+
+<div class="dock" id="dock">
+  <div class="dl"><span class="lab">Утекает в месяц</span><span class="dv" id="dock-v">0</span></div>
+  <button class="btn solid" id="dock-go" type="button">Смотреть план</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ===== Ниши: цифры-образец, ориентиры и слова для текстов ===== */
+const NICHES = [
+  {id:'cafe', name:'Кофейня, кафе', v:3800, c:2000, m:70, f:4000000, n:520, u:18, r:35, l:8, d:9, p:10,
+   ub:35, rb:50, lb:3, db:5, k:22, freq:5, retDays:14,
+   lostQ:'Уходят, не дождавшись', lostH:'Очередь, нет свободных мест, долго готовят.',
+   main:'кофе', upsell:'десерт или напиток большего размера', benefit:'так вкуснее и выходит выгоднее',
+   hook:'Давно вас не было, у нас новое меню', bonus:'кофе в подарок к заказу от 2 000 ₸',
+   quick:'Здравствуйте! Спасибо, что написали. Ответим в течение 10 минут. Чтобы забронировать столик, напишите время и число гостей.',
+   gift:'мини-десерт или напиток побольше'},
+  {id:'beauty', name:'Салон красоты', v:420, c:14000, m:60, f:2600000, n:90, u:15, r:40, l:18, d:10, p:12,
+   ub:35, rb:55, lb:8, db:5, k:25, freq:2, retDays:35,
+   lostQ:'Не пришли или не записались', lostH:'Неявки и пропущенные заявки в мессенджерах.',
+   main:'окрашивание', upsell:'уход для волос после процедуры', benefit:'цвет держится дольше',
+   hook:'Пора обновить цвет и форму', bonus:'уход в подарок при записи на этой неделе',
+   quick:'Здравствуйте! Мы получили ваше сообщение. Подберём время в течение 10 минут. Напишите услугу и удобный день.',
+   gift:'экспресс-уход'},
+  {id:'auto', name:'Автосервис', v:260, c:38000, m:45, f:2800000, n:70, u:20, r:30, l:20, d:6, p:14,
+   ub:40, rb:50, lb:8, db:3, k:30, freq:1.2, retDays:120,
+   lostQ:'Не записали на ремонт', lostH:'Не дозвонились, не ответили в мессенджере, не назвали цену.',
+   main:'замена масла', upsell:'диагностика подвески и замена фильтров', benefit:'найдём проблему раньше, чем она станет дорогой',
+   hook:'Подошёл срок планового ТО', bonus:'бесплатная проверка тормозов при записи на этой неделе',
+   quick:'Здравствуйте! Это автосервис. Напишите марку, год и что беспокоит, и мы подберём время на ближайшие дни.',
+   gift:'проверка тормозов'},
+  {id:'dental', name:'Стоматология', v:180, c:55000, m:60, f:4800000, n:45, u:12, r:45, l:16, d:5, p:13,
+   ub:30, rb:60, lb:10, db:4, k:35, freq:0.8, retDays:180,
+   lostQ:'Не пришли на приём', lostH:'Не записались после звонка или пропустили визит.',
+   main:'лечение', upsell:'профессиональная гигиена', benefit:'сохраняет результат лечения',
+   hook:'Пора на профилактический осмотр', bonus:'осмотр без доплаты при записи на этой неделе',
+   quick:'Здравствуйте! Клиника получила ваше обращение. Администратор ответит в течение 10 минут и подберёт время приёма.',
+   gift:'индивидуальная зубная щётка'},
+  {id:'fitness', name:'Фитнес-студия', v:320, c:24000, m:75, f:4200000, n:70, u:10, r:55, l:18, d:10, p:12,
+   ub:25, rb:70, lb:10, db:6, k:30, freq:1, retDays:7,
+   lostQ:'Пришли на пробное и не купили', lostH:'Были на пробной тренировке и не взяли абонемент.',
+   main:'абонемент', upsell:'персональная тренировка', benefit:'результат приходит быстрее',
+   hook:'Давно не были на тренировках, ждём вас', bonus:'бесплатная пробная тренировка для вас или друга',
+   quick:'Здравствуйте! Спасибо за интерес к студии. Расписание на неделю пришлём в течение 10 минут. Напишите, какие занятия вам ближе.',
+   gift:'гостевое посещение для друга'},
+  {id:'shop', name:'Магазин офлайн', v:2600, c:7500, m:38, f:4600000, n:380, u:14, r:30, l:15, d:12, p:9,
+   ub:30, rb:45, lb:6, db:6, k:20, freq:3, retDays:30,
+   lostQ:'Уходят без покупки', lostH:'Нет размера, нет консультанта, не нашли нужное.',
+   main:'покупка', upsell:'сопутствующий товар', benefit:'отлично сочетается с вашим выбором',
+   hook:'Поступила новая коллекция', bonus:'двойные бонусы на карту при покупке на этой неделе',
+   quick:'Здравствуйте! Подберём размер и проверим наличие. Ответим в течение 10 минут. Напишите артикул или пришлите фото.',
+   gift:'аксессуар или подарочная упаковка'},
+  {id:'eshop', name:'Интернет-магазин', v:1800, c:12000, m:35, f:3200000, n:1300, u:12, r:22, l:22, d:9, p:8,
+   ub:28, rb:35, lb:12, db:5, k:18, freq:1.5, retDays:25,
+   lostQ:'Не купили после обращения', lostH:'Оставили корзину или вопрос и пропали.',
+   main:'заказ', upsell:'товар к заказу в корзине', benefit:'доставка одна, а выгода больше',
+   hook:'Для вас собрали подборку новинок', bonus:'бесплатная доставка при повторном заказе',
+   quick:'Здравствуйте! Ответим на ваши вопросы в течение 10 минут. Если нужна другая модель или размер, напишите.',
+   gift:'небольшой подарок в посылку'},
+  {id:'school', name:'Онлайн-школа', v:140, c:45000, m:80, f:3400000, n:120, u:15, r:15, l:28, d:16, p:12,
+   ub:30, rb:25, lb:20, db:10, k:25, freq:0.5, retDays:30,
+   lostQ:'Оставили заявку и не купили', lostH:'Менеджер ответил поздно или не довёл до оплаты.',
+   main:'курс', upsell:'пакет с куратором', benefit:'до результата доходят чаще',
+   hook:'Открыт набор на следующий уровень', bonus:'доступ к бонусному уроку',
+   quick:'Здравствуйте! Получили вашу заявку. Менеджер напишет в течение 10 минут и ответит на вопросы о программе.',
+   gift:'бонусный урок'},
+  {id:'other', name:'Другой бизнес', v:800, c:10000, m:45, f:3000000, n:150, u:15, r:35, l:15, d:8, p:10,
+   ub:30, rb:50, lb:6, db:5, k:20, freq:2, retDays:30,
+   lostQ:'Теряется обращений', lostH:'Не ответили вовремя, не дошли, не договорились.',
+   main:'услуга', upsell:'дополнительная услуга', benefit:'экономит ваше время и деньги',
+   hook:'Давно не виделись, у нас есть новости', bonus:'приятный бонус при заказе на этой неделе',
+   quick:'Здравствуйте! Получили ваше сообщение. Ответим в течение 10 минут.',
+   gift:'небольшой подарок'}
+];
+
+const LEAK = {
+  u:{name:'Допродажи', code:'u'},
+  r:{name:'Возврат клиентов', code:'r'},
+  l:{name:'Потерянные обращения', code:'l'},
+  d:{name:'Скидки', code:'d'},
+  p:{name:'Устаревшие цены', code:'p'}
+};
+const DKEEP = 0.6;   // какая часть переплаты по скидкам реально возвращается
+const PKEEP = 0.7;   // какая часть повышения цены остаётся после ухода части клиентов
+const PBENCH = 6;    // цены стоит пересматривать раз в полгода
+
+/* ===== Формат ===== */
+const NB = ' ';
+const fmtInt = x => Math.round(x).toLocaleString('ru-RU');
+const fmtFull = x => (x < 0 ? '−' : '') + Math.abs(Math.round(x)).toLocaleString('ru-RU') + NB + '₸';
+function fmtMoney(x){
+  const a = Math.abs(x), s = x < 0 ? '−' : '';
+  if (a >= 1e9) return s + String(+(a / 1e9).toFixed(1)).replace('.', ',') + NB + 'млрд' + NB + '₸';
+  if (a >= 1e6){
+    const v = a / 1e6;
+    return s + (v >= 10 ? String(Math.round(v)) : String(+v.toFixed(1)).replace('.', ',')) + NB + 'млн' + NB + '₸';
+  }
+  if (a >= 1e3) return s + Math.round(a / 1e3).toLocaleString('ru-RU') + NB + 'тыс.' + NB + '₸';
+  return s + Math.round(a) + NB + '₸';
+}
+const fmtPct = x => String(+x.toFixed(1)).replace('.', ',') + '%';
+
+function stateFor(n, biz){
+  return {niche:n.id, biz:biz || '', v:n.v, c:n.c, m:n.m, f:n.f, n:n.n, u:n.u, r:n.r, l:n.l, d:n.d, p:n.p,
+    closure:40, showAmt:false, touched:false, done:{},
+    A:{ub:n.ub, rb:n.rb, lb:n.lb, db:n.db, k:n.k, freq:n.freq, g:10}};
+}
+const nicheById = id => NICHES.find(x => x.id === id) || NICHES[0];
+
+/* ===== Расчёт ===== */
+function calc(S){
+  const N = nicheById(S.niche), A = S.A;
+  const v = +S.v || 0, c = +S.c || 0, m = (+S.m || 0) / 100, f = +S.f || 0, nn = +S.n || 0;
+  const rev = v * c, gp = rev * m, profit = gp - f;
+
+  // допродажи
+  const du = Math.max(0, A.ub - S.u) / 100;
+  const uCount = v * du, uProfit = uCount * c * (A.k / 100) * m;
+
+  // возврат
+  const dr = Math.max(0, A.rb - S.r) / 100;
+  const rCount = nn * dr * A.freq, rProfit = rCount * c * m;
+  const lapsed = nn * 3 * (1 - S.r / 100);
+
+  // потерянные обращения
+  const lShare = Math.min(S.l, 90) / 100;
+  const inquiries = v / (1 - lShare);
+  const dl = Math.max(0, S.l - A.lb) / 100;
+  const lCount = inquiries * dl, lProfit = lCount * c * m;
+
+  // скидки
+  const gross = rev / (1 - Math.min(S.d, 90) / 100);
+  const dd = Math.max(0, S.d - A.db) / 100;
+  const dAmt = gross * dd, dProfit = dAmt * DKEEP;
+
+  // цены
+  const months = Math.min(S.p, 24);
+  const costs = rev * (1 - m) + f;
+  const costGrowth = A.g * months / 12;
+  const pGap = months > PBENCH ? costs * (A.g / 100) * (months - PBENCH) / 12 : 0;
+  const pProfit = pGap * PKEEP;
+  const pPct = rev > 0 ? Math.max(1, Math.round(pGap / rev * 100)) : 0;
+
+  const leaks = [
+    {id:'u', name:LEAK.u.name, amount:uProfit, you:S.u, bench:A.ub, max:60, unit:'%',
+     diag: du > 0 ? `Допродажу получают ${S.u}% покупателей, в нише обычно около ${A.ub}%.` : `Допродажи на уровне ориентира: ${S.u}% при ${A.ub}%.`,
+     how: `${fmtInt(uCount)} допродаж в месяц × ${fmtFull(c * A.k / 100)} (чек вырастает на ${A.k}%) × маржа ${S.m}% = ${fmtFull(uProfit)}.`},
+    {id:'r', name:LEAK.r.name, amount:rProfit, you:S.r, bench:A.rb, max:100, unit:'%',
+     diag: dr > 0 ? `${S.r}% новых клиентов возвращаются за 90 дней, ориентир ${A.rb}%. За квартал не вернулись около ${fmtInt(lapsed)} клиентов.` : `Возврат на уровне ориентира: ${S.r}% при ${A.rb}%.`,
+     how: `${fmtInt(nn)} новых клиентов × ${(dr * 100).toFixed(0)} п.п. возврата × ${String(A.freq).replace('.', ',')} повторных покупок за 3 месяца = ${fmtInt(rCount)} чеков в месяц × ${fmtFull(c)} × маржа ${S.m}% = ${fmtFull(rProfit)}.`},
+    {id:'l', name:LEAK.l.name, amount:lProfit, you:S.l, bench:A.lb, max:60, unit:'%',
+     diag: dl > 0 ? `${N.lostQ}: ${S.l}% обращений, допустимо около ${A.lb}%. ${N.lostH}` : `Потери обращений в пределах ориентира: ${S.l}% при ${A.lb}%.`,
+     how: `${fmtInt(inquiries)} обращений в месяц, из них теряется на ${(dl * 100).toFixed(0)} п.п. больше ориентира = ${fmtInt(lCount)} продаж × ${fmtFull(c)} × маржа ${S.m}% = ${fmtFull(lProfit)}.`},
+    {id:'d', name:LEAK.d.name, amount:dProfit, you:S.d, bench:A.db, max:40, unit:'%',
+     diag: dd > 0 ? `Скидками уходит ${S.d}% цены, ориентир до ${A.db}%. Это ${fmtMoney(gross * S.d / 100)} в месяц.` : `Скидки в пределах ориентира: ${S.d}% при ${A.db}%.`,
+     how: `Лишние ${(dd * 100).toFixed(0)} п.п. скидки от оборота до скидок ${fmtMoney(gross)} = ${fmtFull(dAmt)}. Возвращаем ${Math.round(DKEEP * 100)}%, остальное уйдёт с клиентами, которым скидка была нужна: ${fmtFull(dProfit)}.`},
+    {id:'p', name:LEAK.p.name, amount:pProfit, you:S.p, bench:PBENCH, max:36, unit:' мес.',
+     diag: pGap > 0 ? `Цены не меняли ${S.p} мес., расходы за это время выросли примерно на ${fmtPct(costGrowth)}. Прайс отстаёт.` : `Цены пересматривали недавно: ${S.p} мес. назад.`,
+     how: `Расходы ${fmtMoney(costs)} в месяц растут на ${A.g}% в год. За ${months - PBENCH > 0 ? months - PBENCH : 0} мес. сверх полугода недобор ${fmtMoney(pGap)}. Поднять цены на ${pPct}% и сохранить ${Math.round(PKEEP * 100)}% эффекта: ${fmtFull(pProfit)}.`}
+  ];
+  leaks.forEach(x => { x.amount = isFinite(x.amount) ? Math.max(0, x.amount) : 0; });
+  const sorted = leaks.slice().sort((a, b) => b.amount - a.amount);
+  const total = leaks.reduce((s, x) => s + x.amount, 0);
+  const pos = Math.max(profit, 0);
+  const score = total <= 0 ? 100 : Math.round(100 * pos / (pos + total));
+  return {rev, gp, profit, leaks, sorted, total, annual: total * 12, score,
+    pctProfit: profit > 0 ? Math.round(total / profit * 100) : null,
+    lapsed, pPct, costGrowth, N};
+}
+
+function verdict(score){
+  if (score >= 80) return {cls:'ok', t:'Здоровый бизнес'};
+  if (score >= 60) return {cls:'mid', t:'Есть что исправить'};
+  if (score >= 40) return {cls:'bad', t:'Много утечек'};
+  return {cls:'bad', t:'Критично'};
+}
+
+/* ===== Ссылка для знакомого: только буквы, цифры и дефисы ===== */
+function encodeShare(R, S){
+  const idx = NICHES.findIndex(x => x.id === S.niche);
+  const top = R.sorted.filter(x => x.amount > 0).slice(0, 3).map(x => x.id).join('') || 'u';
+  const pctRev = R.rev > 0 ? Math.round(R.total / R.rev * 100) : 0;
+  const amt = S.showAmt ? Math.round(R.total / 1000) : 0;
+  return `r-${idx}-${R.score}-${pctRev}-${top}-${amt}`;
+}
+function decodeShare(h){
+  const m = /^#?r-(\d{1,2})-(\d{1,3})-(\d{1,3})-([urldp]{1,3})-(\d{1,7})$/.exec(h || '');
+  if (!m) return null;
+  const n = NICHES[+m[1]];
+  if (!n) return null;
+  return {niche:n, score:Math.min(100, +m[2]), pctRev:+m[3], codes:m[4].split(''), amt:+m[5] * 1000};
+}
+
+/* ===== План ===== */
+function planFor(id, S, R){
+  const N = R.N, A = S.A, biz = S.biz.trim() || '[название]';
+  if (id === 'u') return {
+    tasks:[
+      {d:0, t:`Выберите одну допродажу к основному товару: ${N.upsell}. Одну, не пять.`},
+      {d:1, t:`Дайте сотрудникам фразу из текста ниже и пообещайте доплату за каждую допродажу. Ориентир: ${A.ub}% чеков с допродажей, сейчас ${S.u}%.`},
+      {d:3, t:`Каждый вечер считайте долю чеков с допродажей. Если за три дня она не выросла, поменяйте формулировку.`}],
+    scripts:[{title:'Фраза для сотрудника', text:`«К ${N.main} многие берут ${N.upsell}: ${N.benefit}. Добавить?»\n\nНе спрашивайте «Что-нибудь ещё?». Предлагайте один конкретный вариант и называйте выгоду.`}]
+  };
+  if (id === 'r') return {
+    tasks:[
+      {d:0, t:`Выгрузите клиентов, которые не возвращались ${N.retDays}+ дней. По вашим цифрам таких около ${fmtInt(R.lapsed)} за последний квартал.`},
+      {d:1, t:`Напишите первым 20 клиентам в WhatsApp лично, не массовой рассылкой. Текст ниже. Помечайте, кто ответил и записался.`},
+      {d:3, t:`Настройте правило: через ${N.retDays} дней после визита клиенту уходит сообщение. Поручите это одному человеку и ведите в таблице.`}],
+    scripts:[{title:'Сообщение клиенту в WhatsApp', text:`Здравствуйте, [имя]! Это ${biz}. ${N.hook}. Для вас: ${N.bonus}, действует до [дата через 7 дней]. Если удобно, напишите, подберём время.`}]
+  };
+  if (id === 'l') return {
+    tasks:[
+      {d:0, t:`Включите автоответ в WhatsApp Business и Instagram с текстом ниже.`},
+      {d:1, t:`Назначьте одного человека, который отвечает на обращения за 10 минут в рабочее время. Скорость ответа важнее красоты ответа.`},
+      {d:3, t:`Каждый вечер пишите всем, кому не ответили за день. За 24 часа до записи отправляйте напоминание из текста ниже.`}],
+    scripts:[
+      {title:'Автоответ', text:N.quick},
+      {title:'Напоминание за сутки', text:`[имя], ждём вас завтра в [время]. Подтвердите, пожалуйста: ответьте «Да» или «Перенести». Если не получится прийти, освободим время для другого клиента.`}]
+  };
+  if (id === 'd') return {
+    tasks:[
+      {d:0, t:`Выпишите все скидки и акции, которые действуют сейчас. Оставьте те, что приводят новых клиентов, остальные отключите.`},
+      {d:1, t:`Вместо скидки предлагайте подарок: ${N.gift}. Он обходится дешевле скидки. Текст ниже.`},
+      {d:3, t:`Поставьте потолок скидки ${A.db}% и право выходить за него только у владельца.`}],
+    scripts:[{title:'Ответ на просьбу о скидке', text:`Скидку мы не делаем, зато при заказе сегодня добавим в подарок: ${N.gift}. Оформляем?`}]
+  };
+  return {
+    tasks:[
+      {d:0, t:`Выберите 10 самых продаваемых позиций и поднимите на них цены примерно на ${R.pPct}%. Остальные пересмотрите через месяц.`},
+      {d:1, t:`Предупредите постоянных клиентов за 7 дней текстом ниже. Старая цена до даты изменения становится поводом прийти.`},
+      {d:3, t:`Через неделю сравните число чеков с прошлой. Если какая-то позиция просела, верните на ней прежнюю цену, остальное оставьте.`}],
+    scripts:[{title:'Предупреждение о новых ценах', text:`Здравствуйте, [имя]! С [дата через 7 дней] цены в «${biz}» изменятся примерно на ${R.pPct}%: выросли наши расходы. До этой даты для постоянных клиентов действуют прежние цены. Успейте прийти.`}]
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = {NICHES, LEAK, calc, stateFor, verdict, fmtMoney, fmtFull, encodeShare, decodeShare, planFor};
+</script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch(e){ return false; } }
+};
+const KEY = 'rentgen:state:v1', BKEY = 'rentgen:base:v1';
+const MONEY = ['v','c','f','n'], RANGES = ['m','u','r','l','d','p'], ASSUME = ['ub','rb','lb','db','k','freq','g'];
+const OUT = {m:v => v + '%', u:v => v + '%', r:v => v + '%', l:v => v + '%', d:v => v + '%', p:v => v + ' мес.'};
+const CIRC = 2 * Math.PI * 44;
+const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S, R, SCRIPTS = {};
+
+/* ---------- состояние ---------- */
+function loadState(){
+  const raw = LS.get(KEY);
+  if (raw){
+    try {
+      const o = JSON.parse(raw), n = nicheById(o.niche), d = stateFor(n);
+      const s = Object.assign(d, o);
+      s.niche = n.id;
+      s.A = Object.assign(d.A, o.A || {});
+      s.done = (o.done && typeof o.done === 'object') ? o.done : {};
+      ['v','c','m','f','n','u','r','l','d','p','closure'].forEach(k => { s[k] = isFinite(+s[k]) ? +s[k] : d[k]; });
+      ASSUME.forEach(k => { s.A[k] = isFinite(+s.A[k]) ? +s.A[k] : d.A[k]; });
+      s.biz = String(s.biz || '').slice(0, 40);
+      return s;
+    } catch(e){}
+  }
+  return stateFor(NICHES[0]);
+}
+const saveState = () => LS.set(KEY, JSON.stringify(S));
+function touch(){
+  if (S.touched) return;
+  S.touched = true;
+  $('pill-ex').hidden = true; $('ex-hint').hidden = true;
+}
+
+/* ---------- поля ---------- */
+function formatMoneyInput(el){
+  const pos = el.selectionStart == null ? el.value.length : el.selectionStart;
+  const before = el.value.slice(0, pos).replace(/\D/g, '').length;
+  const raw = el.value.replace(/\D/g, '').slice(0, 11);
+  const f = raw ? Number(raw).toLocaleString('ru-RU') : '';
+  el.value = f;
+  let cnt = 0, i = 0;
+  for (; i < f.length && cnt < before; i++) if (/\d/.test(f[i])) cnt++;
+  try { el.setSelectionRange(i, i); } catch(e){}
+}
+function syncControls(){
+  const N = nicheById(S.niche);
+  $('in-biz').value = S.biz;
+  MONEY.forEach(k => { $('in-' + k).value = fmtInt(S[k]); });
+  RANGES.forEach(k => { $('in-' + k).value = S[k]; $('out-' + k).textContent = OUT[k](S[k]); });
+  $('in-cl').value = S.closure; $('out-cl').textContent = S.closure + '%';
+  ASSUME.forEach(k => { $('a-' + k).value = String(S.A[k]).replace('.', ','); });
+  $('sh-amt').checked = !!S.showAmt;
+  $('l-lab').textContent = N.lostQ;
+  $('h-l').textContent = N.lostH;
+  $('h-u').textContent = 'Доля покупок, где клиенту предложили что-то к основному. Например, ' + N.upsell + '.';
+  $('pill-ex').hidden = S.touched; $('ex-hint').hidden = S.touched;
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === S.niche)));
+}
+function buildChips(){
+  const box = $('chips');
+  NICHES.forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.dataset.id = n.id;
+    b.setAttribute('role', 'radio'); b.textContent = n.name;
+    b.addEventListener('click', () => {
+      const biz = S.biz, amt = S.showAmt;
+      S = stateFor(n, biz); S.showAmt = amt;
+      syncControls(); render();
+    });
+    box.appendChild(b);
+  });
+}
+function bindInputs(){
+  MONEY.forEach(k => {
+    const el = $('in-' + k);
+    el.addEventListener('input', () => { formatMoneyInput(el); S[k] = parseInt(el.value.replace(/\D/g, ''), 10) || 0; touch(); render(); });
+  });
+  RANGES.forEach(k => {
+    const el = $('in-' + k);
+    el.addEventListener('input', () => { S[k] = +el.value; $('out-' + k).textContent = OUT[k](S[k]); touch(); render(); });
+  });
+  ASSUME.forEach(k => {
+    const el = $('a-' + k);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value.replace(',', '.'));
+      if (!isFinite(v) || v < 0) return;
+      S.A[k] = v; touch(); render();
+    });
+  });
+  $('in-biz').addEventListener('input', e => { S.biz = e.target.value.slice(0, 40); render(); });
+  $('in-cl').addEventListener('input', e => { S.closure = +e.target.value; $('out-cl').textContent = S.closure + '%'; render(); });
+  $('sh-amt').addEventListener('change', e => { S.showAmt = e.target.checked; renderShare(); saveState(); });
+}
+
+/* ---------- показание ---------- */
+let cur = 0, raf = 0;
+function setBig(to){
+  const el = $('rd-big'), from = cur;
+  cancelAnimationFrame(raf);
+  if (reduced() || Math.abs(to - from) < 1){ cur = to; el.textContent = fmtMoney(to); return; }
+  const t0 = performance.now(), dur = 420;
+  const step = t => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    cur = from + (to - from) * e;
+    el.textContent = fmtMoney(cur);
+    if (k < 1) raf = requestAnimationFrame(step); else { cur = to; el.textContent = fmtMoney(to); }
+  };
+  raf = requestAnimationFrame(step);
+}
+function ringSvg(score){
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" stroke-dasharray="${(score / 100 * CIRC).toFixed(1)} ${CIRC.toFixed(1)}"/></svg>`;
+}
+function renderReadout(){
+  const v = verdict(R.score), gain = R.total * S.closure / 100;
+  setBig(R.total);
+  $('rd-sub').innerHTML = R.profit > 0
+    ? `Это <b>${fmtMoney(R.annual)} в год</b> и ${R.pctProfit}% от вашей прибыли сейчас (${fmtMoney(R.profit)} в месяц).`
+    : `Прибыль сейчас ${fmtMoney(R.profit)} в месяц. Утечки за год: <b>${fmtMoney(R.annual)}</b>.`;
+  $('ring').className = 'ring ' + v.cls;
+  $('ring-fg').setAttribute('stroke-dasharray', `${(R.score / 100 * CIRC).toFixed(1)} ${CIRC.toFixed(1)}`);
+  $('ring-n').textContent = R.score;
+  const pv = $('pill-v'); pv.className = 'pill ' + v.cls; pv.textContent = v.t;
+  $('rd-gain').innerHTML = R.total > 0
+    ? `Вы забираете ${R.score}% возможной прибыли. Если закрыть ${S.closure}% утечек за квартал: <b>+${fmtMoney(gain)}</b> в месяц, прибыль станет ${fmtMoney(R.profit + gain)}.`
+    : `Утечек выше ориентиров нет. Проверьте допущения слева или поменяйте цифры.`;
+  $('dock-v').textContent = fmtMoney(R.total);
+}
+
+/* ---------- водопад ---------- */
+function renderFall(){
+  const rows = [{n:'Прибыль сейчас', from:0, to:R.profit, t:'now', v:fmtMoney(R.profit)}];
+  let cum = R.profit;
+  R.sorted.forEach(x => {
+    if (x.amount <= 0) return;
+    rows.push({n:'+ ' + x.name, from:cum, to:cum + x.amount, t:'step', v:'+' + fmtMoney(x.amount)});
+    cum += x.amount;
+  });
+  rows.push({n:'Потенциал', from:0, to:cum, t:'pot', v:fmtMoney(cum)});
+  const lo = Math.min(0, R.profit), hi = Math.max(cum, 1), span = (hi - lo) || 1;
+  const sc = x => (x - lo) / span * 100;
+  const mark = sc(R.profit + R.total * S.closure / 100);
+  $('fall').innerHTML = rows.map(r => {
+    const a = sc(Math.min(r.from, r.to)), w = Math.max(0.8, Math.abs(sc(r.to) - sc(r.from)));
+    return `<div class="fr ${r.t}"><span class="n">${esc(r.n)}</span><div class="trk"><i class="b ${r.t}" style="left:${a.toFixed(2)}%;width:${w.toFixed(2)}%"></i>${r.t !== 'now' ? `<i class="mk" style="left:${mark.toFixed(2)}%"></i>` : ''}</div><span class="v">${r.v}</span></div>`;
+  }).join('') + `<div class="legend"><span><i style="background:var(--film)"></i>есть сейчас</span><span><i style="background:var(--leak)"></i>утекает</span><span><i style="border-left:2px dashed var(--ok)"></i>реально за квартал: ${S.closure}%</span></div>`;
+}
+
+/* ---------- утечки ---------- */
+function renderLeaks(){
+  const max = Math.max(...R.sorted.map(x => x.amount), 1);
+  let first = true;
+  $('leaks').innerHTML = R.sorted.map(x => {
+    const on = x.amount > 0;
+    const tag = !on ? '<span class="pill ok">В норме</span>' : (first ? '<span class="pill bad">Главная</span>' : '');
+    if (on) first = false;
+    const pos = v => Math.max(0, Math.min(100, v / x.max * 100)).toFixed(1);
+    return `<div class="lk ${on ? '' : 'zero'}">
+      <div class="lk-h"><h3>${esc(x.name)} ${tag}</h3><span class="amt">${on ? fmtMoney(x.amount) : '0 ₸'}<small>в мес.</small></span></div>
+      <div class="shbar"><i style="width:${(x.amount / max * 100).toFixed(1)}%"></i></div>
+      <p class="diag">${esc(x.diag)}</p>
+      <div class="scale" aria-hidden="true">
+        <div class="m bn" style="left:${pos(x.bench)}%"><span>ориентир ${String(x.bench).replace('.', ',')}${x.unit}</span></div>
+        <div class="m you" style="left:${pos(x.you)}%"><span>вы ${x.you}${x.unit}</span></div>
+      </div>
+      <details class="how"><summary>Как посчитано</summary><p>${esc(x.how)}</p></details>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- план ---------- */
+function renderPlan(){
+  const top = R.sorted.filter(x => x.amount > 0).slice(0, 3);
+  SCRIPTS = {};
+  if (!top.length){
+    $('plan').innerHTML = '<div class="empty">Показатели на уровне ориентиров, плана по утечкам нет. Поменяйте цифры слева или ориентиры в допущениях.</div>';
+    updateProgress(); return;
+  }
+  const starts = [1, 5, 9];
+  let html = '';
+  top.forEach((x, i) => {
+    const P = planFor(x.id, S, R), st = starts[i];
+    html += `<div class="stp"><div class="stp-h"><h3>Шаг ${i + 1}. ${esc(x.name)}</h3><span class="gn">+${fmtMoney(x.amount * S.closure / 100)} в мес.</span></div>`;
+    html += `<div class="lab">Старт на ${st}-й день. Потенциал ${fmtMoney(x.amount)} в месяц</div><ul class="tasks">`;
+    P.tasks.forEach((t, j) => {
+      const key = x.id + j;
+      html += `<li><label class="task"><input type="checkbox" data-k="${key}" ${S.done[key] ? 'checked' : ''}><div><span class="d">День ${st + t.d}</span><span class="t">${esc(t.t)}</span></div></label></li>`;
+    });
+    html += '</ul>';
+    P.scripts.forEach((sc, si) => {
+      const id = x.id + ':' + si; SCRIPTS[id] = sc.text;
+      html += `<div class="script"><div class="sh"><span class="lab">${esc(sc.title)}</span><button class="btn" type="button" data-copy="${id}">Копировать</button></div><pre>${esc(sc.text)}</pre></div>`;
+    });
+    html += '</div>';
+  });
+  html += `<div class="stp"><ul class="tasks"><li><label class="task"><input type="checkbox" data-k="final" ${S.done.final ? 'checked' : ''}><div><span class="d">День 14</span><span class="t">Введите новые цифры, сравните с первым замером и выберите следующую утечку.</span></div></label></li></ul></div>`;
+  $('plan').innerHTML = html;
+  updateProgress();
+}
+function updateProgress(){
+  const boxes = document.querySelectorAll('#plan input[type=checkbox]');
+  const done = [...boxes].filter(b => b.checked).length;
+  $('prog-t').textContent = boxes.length ? `Сделано ${done} из ${boxes.length}` : '';
+  $('prog-b').style.width = boxes.length ? (done / boxes.length * 100) + '%' : '0%';
+}
+function renderBase(){
+  let b = null;
+  try { b = JSON.parse(LS.get(BKEY)); } catch(e){}
+  if (b && typeof b.total === 'number'){
+    const diff = R.total - b.total;
+    const ds = new Date(b.ts).toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+    $('base-t').innerHTML = `Замер от ${ds}: утечка была <b>${fmtMoney(b.total)}</b>, сейчас <b>${fmtMoney(R.total)}</b> (${diff <= 0 ? '−' : '+'}${fmtMoney(Math.abs(diff))}). Балл ${b.score} → ${R.score}.`;
+    $('base-b').textContent = 'Обновить замер';
+  } else {
+    $('base-t').textContent = 'Зафиксируйте замер сейчас. Через 14 дней введите новые цифры, и Рентген покажет, сколько вы вернули.';
+    $('base-b').textContent = 'Зафиксировать замер';
+  }
+}
+
+/* ---------- карточка для пересылки ---------- */
+function baseLink(){
+  try { const u = location.href.split('#')[0]; return /^https?:/.test(u) ? u : ''; } catch(e){ return ''; }
+}
+function shareText(){
+  const N = R.N, top = R.sorted.filter(x => x.amount > 0).slice(0, 3);
+  const link = baseLink();
+  let t = `Прогнал свой бизнес (${N.name.toLowerCase()}) через «Рентген прибыли»: забираю ${R.score}% возможной прибыли.`;
+  if (top.length) t += ` Больше всего утекает: ${top.map(x => x.name.toLowerCase()).join(', ')}.`;
+  if (S.showAmt && R.total > 0) t += ` Утечка около ${fmtMoney(R.total)} в месяц.`;
+  t += link ? ` Проверь свой за 2 минуты: ${link}#${encodeShare(R, S)}` : ' Проверь свой за 2 минуты.';
+  return t;
+}
+function renderShare(){
+  const v = verdict(R.score), top = R.sorted.filter(x => x.amount > 0).slice(0, 3);
+  const date = new Date().toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
+  $('film').innerHTML = `
+    <div class="film-h"><span class="lab">Рентген прибыли · ${esc(R.N.name)}</span><span class="lab">${date}</span></div>
+    <div class="film-b">
+      <div class="ring ${v.cls}">${ringSvg(R.score)}<div><b>${R.score}</b><small>ИЗ 100</small></div></div>
+      <ul>${top.length ? top.map(x => {
+        const share = R.total > 0 ? Math.round(x.amount / R.total * 100) : 0;
+        return `<li><div><span>${esc(x.name)}</span><span>${share}%${S.showAmt ? ' · ' + fmtMoney(x.amount) : ''}</span></div><div class="shbar"><i style="width:${share}%"></i></div></li>`;
+      }).join('') : '<li><div><span>Утечек выше ориентиров нет</span></div></li>'}</ul>
+    </div>
+    <p class="rd-sub">${v.t}. ${S.showAmt && R.total > 0 ? 'Утекает около ' + fmtMoney(R.total) + ' в месяц.' : 'Суммы скрыты, показаны доли утечки.'}</p>`;
+  $('sh-msg').textContent = shareText();
+}
+
+/* ---------- общее ---------- */
+function render(){
+  R = calc(S);
+  renderReadout(); renderFall(); renderLeaks(); renderPlan(); renderBase(); renderShare();
+  saveState();
+}
+let toastT = 0;
+function toast(t){
+  const el = $('toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch(e){ return false; }
+}
+async function doCopy(text, btn){
+  const ok = await copyText(text);
+  if (ok){
+    const old = btn.textContent; btn.textContent = 'Скопировано';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+    toast('Скопировано. Вставьте в WhatsApp.');
+  } else toast('Не удалось скопировать. Нажмите на текст, он выделится целиком.');
+}
+function goTo(el){ el.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block:'start'}); }
+
+function bindActions(){
+  $('plan').addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]');
+    if (b) doCopy(SCRIPTS[b.dataset.copy] || '', b);
+  });
+  $('plan').addEventListener('change', e => {
+    const k = e.target.dataset && e.target.dataset.k;
+    if (!k) return;
+    if (e.target.checked) S.done[k] = true; else delete S.done[k];
+    saveState(); updateProgress();
+  });
+  $('sh-copy').addEventListener('click', e => doCopy(shareText(), e.currentTarget));
+  $('base-b').addEventListener('click', () => {
+    const ok = LS.set(BKEY, JSON.stringify({ts:Date.now(), total:R.total, score:R.score, profit:R.profit}));
+    renderBase();
+    toast(ok ? 'Замер сохранён в этом браузере' : 'Браузер не дал сохранить замер. Сделайте скриншот.');
+  });
+  $('dock-go').addEventListener('click', () => {
+    const down = $('readout').getBoundingClientRect().top > window.innerHeight * 0.5;
+    goTo(down ? $('readout') : document.querySelector('.inputs'));
+  });
+  let tick = 0;
+  addEventListener('scroll', () => {
+    if (tick) return;
+    tick = requestAnimationFrame(() => {
+      tick = 0;
+      const down = $('readout').getBoundingClientRect().top > window.innerHeight * 0.5;
+      $('dock-go').textContent = down ? 'К результату' : 'Править цифры';
+    });
+  }, {passive:true});
+  $('sh-x').addEventListener('click', () => { $('shared').hidden = true; });
+  $('sh-go').addEventListener('click', () => {
+    const D = decodeShare(location.hash);
+    if (D && !S.touched){ const biz = S.biz; S = stateFor(D.niche, biz); syncControls(); render(); }
+    $('shared').hidden = true;
+    goTo(document.querySelector('.inputs'));
+    setTimeout(() => { try { $('in-v').focus({preventScroll:true}); } catch(e){} }, 400);
+  });
+}
+function checkHash(){
+  let D = null;
+  try { D = decodeShare(location.hash); } catch(e){}
+  if (!D){ $('shared').hidden = true; return; }
+  const names = D.codes.map(c => LEAK[c].name.toLowerCase()).join(', ');
+  $('sh-text').textContent = `Бизнес «${D.niche.name.toLowerCase()}»: балл ${D.score} из 100. Больше всего утекает: ${names}.` + (D.amt ? ` Утечка около ${fmtMoney(D.amt)} в месяц.` : '');
+  $('shared').hidden = false;
+}
+
+S = loadState();
+buildChips(); bindInputs(); bindActions();
+syncControls(); render(); checkHash();
+addEventListener('hashchange', checkHash);
+})();
+</script>
+</body></html>

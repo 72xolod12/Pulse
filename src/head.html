@@ -1,0 +1,97 @@
+<title>Рентген прибыли</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Калькулятор утечек прибыли для малого бизнеса. Выберите нишу, введите десять цифр и увидите, сколько денег теряется каждый месяц на допродажах, возврате клиентов, пропущенных заявках, скидках и устаревших ценах. Даёт план на 14 дней с готовыми сообщениями для WhatsApp и карточку, которую можно переслать знакомому предпринимателю. Тёмный интерфейс в стиле рентгеновского снимка. Похож на финансовый чек-ап и аудит бизнеса.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Раскладка: слева липкая панель с цифрами, справа показание -> водопад -> пять утечек -> план -> карточка для пересылки.
+   Цвет несёт смысл: голубой плёночный = деньги, которые у вас есть и действия; оранжевый = деньги, которые утекают. */
+:root{
+  --bg:#08121A; --panel:#0D1C27; --raised:#132736; --line:#1F3647; --line-2:#2D4C62;
+  --fg:#DCE8EF; --mute:#8CA6B7;
+  --film:#74D8EC; --film-soft:rgba(116,216,236,.13);
+  --leak:#FF7B54; --leak-soft:rgba(255,123,84,.14);
+  --ok:#5ED6A0; --warn:#F2C14E; --grid:rgba(116,216,236,.045);
+  --f-display:'Geologica',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#EBF1F4; --panel:#FFFFFF; --raised:#E4ECF1; --line:#CBD8E0; --line-2:#A9BDC9;
+    --fg:#0D2230; --mute:#4F6C7C;
+    --film:#0B7F96; --film-soft:rgba(11,127,150,.10);
+    --leak:#C23B19; --leak-soft:rgba(194,59,25,.09);
+    --ok:#0F7F58; --warn:#8F6400; --grid:rgba(11,127,150,.06);
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#EBF1F4; --panel:#FFFFFF; --raised:#E4ECF1; --line:#CBD8E0; --line-2:#A9BDC9;
+  --fg:#0D2230; --mute:#4F6C7C;
+  --film:#0B7F96; --film-soft:rgba(11,127,150,.10);
+  --leak:#C23B19; --leak-soft:rgba(194,59,25,.09);
+  --ok:#0F7F58; --warn:#8F6400; --grid:rgba(11,127,150,.06);
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:32px 32px;
+  color:var(--fg);
+  font-family:var(--f-display);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+}
+.wrap{max-width:1240px;margin-inline:auto;padding-block:8px 110px}
+h1,h2,h3,p{margin:0}
+h1{font-weight:600;font-size:clamp(28px,5.4vw,48px);line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h2{font-weight:600;font-size:18px;letter-spacing:-.01em}
+h3{font-weight:600;font-size:16px}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--film);outline-offset:2px}
+.mono{font-family:var(--f-mono)}
+.lab{font:500 11px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding-block:16px 4px}
+.brand{font:500 12px var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--film)}
+.note{font:400 12px var(--f-mono);color:var(--mute)}
+.hero{display:grid;gap:12px;max-width:780px;padding-block:20px 28px}
+.hero p{color:var(--mute);font-size:16px;max-width:62ch}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.results{display:grid;gap:20px;min-width:0}
+@media (min-width:1000px){
+  .grid{grid-template-columns:372px minmax(0,1fr);gap:28px;align-items:start}
+  .inputs{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+  .dock{display:none!important}
+  .wrap{padding-block-end:60px}
+}
+
+/* ввод */
+.inputs{padding:18px;display:grid;gap:22px}
+.sec{display:grid;gap:14px}
+.sec-h{font:500 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding-bottom:8px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 13px var(--f-display);padding:8px 12px;min-height:36px;border:1px solid var(--line-2);background:transparent;color:var(--fg);border-radius:4px;cursor:pointer}
+.chip:hover{border-color:var(--film)}
+.chip[aria-checked="true"]{background:var(--film);color:var(--bg);border-color:var(--film)}
+.fld{display:grid;gap:6px;min-width:0}
+.fld>label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:500;line-height:1.3}
+.fld output{font:500 14px var(--f-mono);color:var(--film);white-space:nowrap}
+.hint{font-size:12px;line-height:1.4;color:var(--mute)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.num,.txt{width:100%;min-width:0;background:var(--raised);border:1px solid var(--line);color:var(--fg);border-radius:4px;padding:10px 12px;font:500 16px var(--f-mono)}
+.txt{font-family:var(--f-display);font-weight:400}
+.num:hover,.txt:hover{border-color:var(--line-2)}
+.suf{position:relative}
+.suf .num{padding-right:30px}
+.suf i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:500 14px var(--f-mono);color:var(--mute);font-style:normal;pointer-events:none}
+input[type=range]{width:100%;margin:2px 0;accent-color:var(--film);height:26px;cursor:pointer}
+.adv summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--film);padding-block:4px}
+.adv[open] summary{margin-bottom:12px}
+.adv .pair{margin-top:12px}
+</style>

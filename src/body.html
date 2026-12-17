@@ -1,0 +1,159 @@
+<div class="wrap">
+  <div class="top">
+    <span class="brand">Рентген прибыли</span>
+    <span class="note">Расчёт идёт в вашем браузере. Цифры никуда не отправляются.</span>
+  </div>
+
+  <div id="shared" class="shared panel" hidden>
+    <div>
+      <div class="lab">Вам прислали рентген</div>
+      <p id="sh-text"></p>
+    </div>
+    <div class="acts">
+      <button class="btn solid" id="sh-go" type="button">Проверить свой бизнес</button>
+      <button class="x" id="sh-x" type="button" aria-label="Закрыть">×</button>
+    </div>
+  </div>
+
+  <section class="hero">
+    <h1>Сколько прибыли утекает из вашего бизнеса каждый месяц</h1>
+    <p>Выберите нишу и поправьте десять цифр. Рентген покажет пять мест, где вы теряете деньги, посчитает их в тенге и составит план на 14 дней с готовыми сообщениями клиентам.</p>
+  </section>
+
+  <main class="grid">
+    <aside class="panel inputs" aria-label="Ваши цифры">
+      <div class="sec">
+        <div class="sec-h">Ваш бизнес</div>
+        <div class="chips" id="chips" role="radiogroup" aria-label="Ниша"></div>
+        <div class="fld">
+          <label for="in-biz">Название <span class="hint">нужно для текстов клиентам</span></label>
+          <input class="txt" id="in-biz" type="text" maxlength="40" autocomplete="off" placeholder="Например, Кофейня на Абая">
+        </div>
+        <p class="hint" id="ex-hint">Сейчас стоят цифры-образец для этой ниши. Впишите свои, и расчёт пересчитается.</p>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h">Масштаб</div>
+        <div class="pair">
+          <div class="fld"><label for="in-v">Чеков в месяц</label><input class="num" id="in-v" inputmode="numeric" autocomplete="off"></div>
+          <div class="fld"><label for="in-c">Средний чек</label><div class="suf"><input class="num" id="in-c" inputmode="numeric" autocomplete="off"><i>₸</i></div></div>
+        </div>
+        <div class="fld">
+          <label for="in-m">Маржа с продажи <output id="out-m"></output></label>
+          <input type="range" id="in-m" min="5" max="95" step="1">
+          <span class="hint">Что остаётся после себестоимости: продукты, материалы, закупка.</span>
+        </div>
+        <div class="pair">
+          <div class="fld"><label for="in-f">Постоянные расходы в месяц</label><div class="suf"><input class="num" id="in-f" inputmode="numeric" autocomplete="off"><i>₸</i></div><span class="hint">Аренда, зарплаты, налоги, реклама.</span></div>
+          <div class="fld"><label for="in-n">Новых клиентов в месяц</label><input class="num" id="in-n" inputmode="numeric" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h">Где можете терять</div>
+        <div class="fld">
+          <label for="in-u">Чеков с допродажей <output id="out-u"></output></label>
+          <input type="range" id="in-u" min="0" max="80" step="1">
+          <span class="hint" id="h-u">Доля покупок, где клиенту предложили что-то к основному.</span>
+        </div>
+        <div class="fld">
+          <label for="in-r">Вернулись за 90 дней <output id="out-r"></output></label>
+          <input type="range" id="in-r" min="0" max="100" step="1">
+          <span class="hint">Какая часть новых клиентов пришла повторно.</span>
+        </div>
+        <div class="fld">
+          <label for="in-l"><span id="l-lab">Теряется обращений</span> <output id="out-l"></output></label>
+          <input type="range" id="in-l" min="0" max="60" step="1">
+          <span class="hint" id="h-l"></span>
+        </div>
+        <div class="fld">
+          <label for="in-d">Отдаёте скидками <output id="out-d"></output></label>
+          <input type="range" id="in-d" min="0" max="40" step="1">
+          <span class="hint">Какая доля цены уходит в скидки, акции и «договорились».</span>
+        </div>
+        <div class="fld">
+          <label for="in-p">Цены не повышали <output id="out-p"></output></label>
+          <input type="range" id="in-p" min="0" max="36" step="1">
+          <span class="hint">Сколько месяцев назад вы последний раз меняли прайс.</span>
+        </div>
+      </div>
+
+      <details class="adv">
+        <summary>Допущения расчёта</summary>
+        <p class="hint">Ориентиры взяты как рабочие допущения для ниши, это не официальная статистика. Если знаете свои значения, поставьте их.</p>
+        <div class="pair">
+          <div class="fld"><label for="a-ub">Ориентир допродаж, %</label><input class="num" id="a-ub" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-rb">Ориентир возврата, %</label><input class="num" id="a-rb" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-lb">Допустимые потери, %</label><input class="num" id="a-lb" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-db">Допустимые скидки, %</label><input class="num" id="a-db" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-k">Рост чека от допродажи, %</label><input class="num" id="a-k" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-freq">Покупок за 3 мес. от вернувшегося</label><input class="num" id="a-freq" inputmode="decimal" autocomplete="off"></div>
+          <div class="fld"><label for="a-g">Рост расходов в год, %</label><input class="num" id="a-g" inputmode="decimal" autocomplete="off"></div>
+        </div>
+      </details>
+    </aside>
+
+    <div class="results" id="results">
+      <section class="panel readout" id="readout" aria-label="Итог">
+        <div class="rd-l">
+          <div class="rd-top"><span class="lab">Утекает каждый месяц</span><span class="pill ex" id="pill-ex">Образец</span></div>
+          <div class="big" id="rd-big">0</div>
+          <p class="rd-sub" id="rd-sub"></p>
+        </div>
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="44"/><circle class="fg" id="ring-fg" cx="50" cy="50" r="44" stroke-dasharray="0 276.5"/></svg>
+          <div><b id="ring-n">0</b><small>ИЗ 100</small></div>
+        </div>
+        <div class="rd-c">
+          <div class="fld">
+            <label for="in-cl">Сколько утечки закрою за квартал <output id="out-cl"></output></label>
+            <input type="range" id="in-cl" min="10" max="100" step="5">
+          </div>
+          <p class="gain" id="rd-gain"></p>
+          <span class="pill" id="pill-v" style="justify-self:start"></span>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-fall">
+        <div class="ph"><h2 id="h-fall">Куда уходят деньги</h2><span class="lab">прибыль в месяц</span></div>
+        <div class="fall" id="fall"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-leaks">
+        <div class="ph"><h2 id="h-leaks">Пять утечек по размеру</h2><span class="lab">в тенге в месяц</span></div>
+        <div id="leaks"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-plan" id="plan-sec">
+        <div class="ph"><h2 id="h-plan">План на 14 дней</h2><span class="lab">отмечайте сделанное</span></div>
+        <div class="prog"><span id="prog-t"></span><span class="pb"><i id="prog-b"></i></span></div>
+        <div id="plan"></div>
+        <div class="msr">
+          <p id="base-t"></p>
+          <button class="btn" id="base-b" type="button">Зафиксировать замер</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-share">
+        <div class="ph"><h2 id="h-share">Покажите знакомому предпринимателю</h2><span class="lab">карточка и ссылка</span></div>
+        <div class="sharebody">
+          <div class="film" id="film"></div>
+          <label class="opt"><input type="checkbox" id="sh-amt"> Показывать суммы в ссылке и тексте</label>
+          <div class="script">
+            <div class="sh"><span class="lab">Сообщение для WhatsApp или Telegram</span><button class="btn solid" type="button" id="sh-copy">Копировать</button></div>
+            <pre id="sh-msg"></pre>
+          </div>
+          <p class="hint">Ссылка открывает у друга вашу карточку без названия бизнеса и без точных цифр, а следом он считает свой бизнес.</p>
+        </div>
+      </section>
+
+      <p class="foot">Рентген даёт оценку, а не прогноз. Расчёт строится на ваших цифрах и допущениях, которые видны и меняются слева. Перед решениями о ценах и скидках проверьте результат на небольшой части клиентов.</p>
+    </div>
+  </main>
+</div>
+
+<div class="dock" id="dock">
+  <div class="dl"><span class="lab">Утекает в месяц</span><span class="dv" id="dock-v">0</span></div>
+  <button class="btn solid" id="dock-go" type="button">Смотреть план</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
